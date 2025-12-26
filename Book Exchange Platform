@@ -1,0 +1,231 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(BookExchangeApp());
+
+class BookExchangeApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Book Exchange Platform',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: AuthenticationPage(),
+      routes: {
+        '/home': (_) => HomePage(),
+        '/addBook': (_) => AddBookPage(),
+      },
+    );
+  }
+}
+
+class AuthenticationPage extends StatefulWidget {
+  @override
+  _AuthenticationPageState createState() => _AuthenticationPageState();
+}
+
+class _AuthenticationPageState extends State<AuthenticationPage> {
+  final TextEditingController _usernameController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+
+  void _login() {
+    Navigator.pushReplacementNamed(context, '/home');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Login or Register'),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            TextField(
+              controller: _usernameController,
+              decoration: InputDecoration(labelText: 'Username'),
+            ),
+            TextField(
+              controller: _passwordController,
+              decoration: InputDecoration(labelText: 'Password'),
+              obscureText: true,
+            ),
+            SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: _login,
+              child: Text('Login'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class HomePage extends StatefulWidget {
+  @override
+  _HomePageState createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  List<Book> books = [
+    Book(title: 'The Great Gatsby', author: 'F. Scott Fitzgerald', description: 'A classic novel set in the 1920s.'),
+    Book(title: '1984', author: 'George Orwell', description: 'Dystopian novel about totalitarianism.'),
+  ];
+
+  void _addBook(Book book) {
+    setState(() {
+      books.add(book);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Available Books'),
+        actions: [
+          IconButton(
+            icon: Icon(Icons.add),
+            onPressed: () async {
+              final newBook = await Navigator.pushNamed(context, '/addBook');
+              if (newBook != null && newBook is Book) {
+                _addBook(newBook);
+              }
+            },
+          ),
+        ],
+      ),
+      body: ListView.builder(
+        itemCount: books.length,
+        itemBuilder: (_, index) {
+          final book = books[index];
+          return ListTile(
+            title: Text(book.title),
+            subtitle: Text('by ${book.author}'),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => BookDetailPage(book: book),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class Book {
+  final String title;
+  final String author;
+  final String description;
+
+  Book({required this.title, required this.author, required this.description});
+}
+
+class BookDetailPage extends StatelessWidget {
+  final Book book;
+
+  BookDetailPage({required this.book});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('${book.title} Details'),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Title: ${book.title}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            SizedBox(height: 10),
+            Text('Author: ${book.author}', style: TextStyle(fontSize: 16)),
+            SizedBox(height: 20),
+            Text('Description:', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            SizedBox(height: 10),
+            Text(book.description),
+            SizedBox(height: 30),
+            ElevatedButton(
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Exchange request sent!')),
+                );
+              },
+              child: Text('Request Exchange'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class AddBookPage extends StatefulWidget {
+  @override
+  _AddBookPageState createState() => _AddBookPageState();
+}
+
+class _AddBookPageState extends State<AddBookPage> {
+  final _formKey = GlobalKey<FormState>();
+
+  final TextEditingController _titleController = TextEditingController();
+  final TextEditingController _authorController = TextEditingController();
+  final TextEditingController _descriptionController = TextEditingController();
+
+  void _saveBook() {
+    if (_formKey.currentState!.validate()) {
+      final newBook = Book(
+        title: _titleController.text,
+        author: _authorController.text,
+        description: _descriptionController.text,
+      );
+      Navigator.pop(context, newBook);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Add New Book'),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              TextFormField(
+                controller: _titleController,
+                decoration: InputDecoration(labelText: 'Book Title'),
+                validator: (value) => value == null || value.isEmpty ? 'Enter book title' : null,
+              ),
+              TextFormField(
+                controller: _authorController,
+                decoration: InputDecoration(labelText: 'Author'),
+                validator: (value) => value == null || value.isEmpty ? 'Enter author' : null,
+              ),
+              TextFormField(
+                controller: _descriptionController,
+                decoration: InputDecoration(labelText: 'Description'),
+                maxLines: 3,
+                validator: (value) => value == null || value.isEmpty ? 'Enter description' : null,
+              ),
+              SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: _saveBook,
+                child: Text('Save Book'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
